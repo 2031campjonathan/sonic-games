@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sonic Mini Runner</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #87CEEB;
+    }
+
+    canvas {
+      display: block;
+      background: linear-gradient(#87CEEB, #4CAF50);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <script src="game.js"></script>
+</body>
+</html>const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let gravity = 0.6;
+let speed = 6;
+
+let sonic = {
+  x: 100,
+  y: canvas.height - 150,
+  width: 50,
+  height: 50,
+  dy: 0,
+  jumping: false
+};
+
+let rings = [];
+let score = 0;
+
+// Create rings
+function spawnRing() {
+  rings.push({
+    x: canvas.width,
+    y: Math.random() * (canvas.height - 200),
+    size: 20
+  });
+}
+
+// Draw Sonic
+function drawSonic() {
+  ctx.fillStyle = "blue";
+  ctx.fillRect(sonic.x, sonic.y, sonic.width, sonic.height);
+}
+
+// Draw Rings
+function drawRings() {
+  ctx.fillStyle = "gold";
+  rings.forEach((ring, index) => {
+    ctx.beginPath();
+    ctx.arc(ring.x, ring.y, ring.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    ring.x -= speed;
+
+    // Collision
+    if (
+      sonic.x < ring.x + ring.size &&
+      sonic.x + sonic.width > ring.x - ring.size &&
+      sonic.y < ring.y + ring.size &&
+      sonic.y + sonic.height > ring.y - ring.size
+    ) {
+      rings.splice(index, 1);
+      score++;
+    }
+
+    // Remove off screen
+    if (ring.x < -20) {
+      rings.splice(index, 1);
+    }
+  });
+}
+
+// Physics
+function update() {
+  sonic.dy += gravity;
+  sonic.y += sonic.dy;
+
+  // Ground collision
+  if (sonic.y + sonic.height >= canvas.height - 50) {
+    sonic.y = canvas.height - 50 - sonic.height;
+    sonic.dy = 0;
+    sonic.jumping = false;
+  }
+}
+
+// Controls
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !sonic.jumping) {
+    sonic.dy = -12;
+    sonic.jumping = true;
+  }
+});
+
+// Score
+function drawScore() {
+  ctx.fillStyle = "black";
+  ctx.font = "24px Arial";
+  ctx.fillText("Rings: " + score, 20, 40);
+}
+
+// Game loop
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  update();
+  drawSonic();
+  drawRings();
+  drawScore();
+
+  requestAnimationFrame(gameLoop);
+}
+
+// Spawn rings every second
+setInterval(spawnRing, 1000);
+
+gameLoop();
